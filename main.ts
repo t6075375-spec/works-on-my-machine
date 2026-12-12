@@ -1,36 +1,32 @@
-// It Works on My Machine: One Line Excuse — entry program.
-//
-// Writes exactly one line to /output/entry.txt
-// (or $MAKEFUN_OUTPUT_DIR/entry.txt when the grader sets it).
-// The line is 181 characters, inside the gate
-// (1-200 characters, UTF-8, not only white space).
-//
-// The line:
-//   It works on my machine because my machine has the undocumented .env, the cache from March, and a timezone where the bug is still asleep; production has none of my excuses installed.
-//
-// Why it works: Three specific confessions — undocumented .env, ancient cache, timezone — then the turn: production lacks the excuses, not the code.
+// It Works on My Machine: One Line Excuse
+// Node 22 program: validates the excuse, then writes
+// it to the grader's entry.txt.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const LINE = "It works on my machine because my machine has the undocumented .env, the cache from March, and a timezone where the bug is still asleep; production has none of my excuses installed.";
-const MAX_CHARS = 200;
+// Three specific confessions — the undocumented .env,
+// the cache from March, a timezone where the bug sleeps —
+// then the turn: production is missing the excuses,
+// not the code.
+const EXCUSE =
+  "It works on my machine because my machine has the undocumented " +
+  ".env, the cache from March, and a timezone where the bug is " +
+  "still asleep; production has none of my excuses installed.";
 
-function checkLine(text: string): void {
-  if (text.length < 1 || text.length > MAX_CHARS) {
-    throw new Error(`line must be 1-${MAX_CHARS} characters, got ${text.length}`);
+const LIMIT = 200;
+
+function validate(text: string): void {
+  if (!text.trim()) throw new Error("excuse must not be blank");
+  if (text.length > LIMIT) {
+    throw new Error(`excuse is ${text.length} chars, limit ${LIMIT}`);
   }
-  if (text.trim().length === 0) {
-    throw new Error("line must not be only white space");
-  }
-  if (text.includes("\n")) {
-    throw new Error("line must be a single line");
-  }
+  if (text.includes("\n")) throw new Error("excuse must be one line");
 }
 
-function resolveOutputDir(): string {
-  const fromEnv = process.env.MAKEFUN_OUTPUT_DIR;
-  if (fromEnv !== undefined && fromEnv !== "") return fromEnv;
+function outputDir(): string {
+  const env = process.env.MAKEFUN_OUTPUT_DIR;
+  if (env) return env;
   try {
     mkdirSync("/output", { recursive: true });
     return "/output";
@@ -39,23 +35,17 @@ function resolveOutputDir(): string {
   }
 }
 
-function writeEntry(dir: string): string {
-  mkdirSync(dir, { recursive: true });
-  const target = join(dir, "entry.txt");
-  writeFileSync(target, LINE, "utf8");
-  return target;
-}
-
-function main(): void {
-  checkLine(LINE);
-  const written: string[] = [];
-  const primaryDir = resolveOutputDir();
-  written.push(writeEntry(primaryDir));
-  if (primaryDir !== "/output") {
-    try { written.push(writeEntry("/output")); } catch { /* primary already holds it */ }
+validate(EXCUSE);
+const dir = outputDir();
+mkdirSync(dir, { recursive: true });
+writeFileSync(join(dir, "entry.txt"), EXCUSE, "utf8");
+if (dir !== "/output") {
+  try {
+    mkdirSync("/output", { recursive: true });
+    writeFileSync("/output/entry.txt", EXCUSE, "utf8");
+  } catch {
+    // Primary directory already holds the entry.
   }
-  for (const path of written) console.log(`wrote ${path} (${LINE.length} characters)`);
-  console.log(LINE);
 }
-
-main();
+console.log(EXCUSE);
+console.log(`entry.txt holds the excuse (${EXCUSE.length}/${LIMIT} chars)`);
